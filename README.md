@@ -1,7 +1,7 @@
 # 鲸弈 JINGYI · 围棋局势分析
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
-[源码仓库](https://github.com/AstreSolitaire/jingyi-go) · [问题反馈](https://github.com/AstreSolitaire/jingyi-go/issues)
+[源码仓库](https://github.com/AstreSolitaire/jingyi-go) · [下载桌面版](https://github.com/AstreSolitaire/jingyi-go/releases/latest) · [问题反馈](https://github.com/AstreSolitaire/jingyi-go/issues)
 
 一款**不用网页、独立窗口运行的本地围棋桌面软件**（Windows 桌面版 v1.2.0，同时保留浏览器 / 源码开发模式）：本地轻量引擎与可选的 **KataGo 官方开源引擎**给出黑白双方 A / B / C 候选着法，结合 **101 围棋「布局研究」开局库**理解开局；用**胜率曲线**与**形势图**把局势讲清楚；支持 **SGF 棋谱**的导入导出与本地棋谱库；还有一位蓝发鲸尾女仆风格的鲸鱼娘教练「小鲸」，可以接入 **DeepSeek API** 给出针对当前棋局的复盘与进步建议。
 
@@ -142,7 +142,7 @@ KataGo   : 已就绪（预热耗时 2.6 秒）
 
 ## Windows 桌面版安装包与便携版（`dist/`）
 
-`dist/` 中提供两个 Windows 10/11 **x64 桌面版**成品（v1.2.0，内置 Electron 运行时、应用本体与 KataGo，无需额外安装任何依赖；解压后共约 411 MB）：
+`dist/` 中提供两个 Windows 10/11 **x64 桌面版**成品（v1.2.0，内置 Electron 运行时、应用本体与 KataGo，无需额外安装任何依赖；解压后共约 411 MB），也已发布到 GitHub Releases（[v1.2.0](https://github.com/AstreSolitaire/jingyi-go/releases/tag/v1.2.0)，附带 `SHA256SUMS.txt` 校验文件）：
 
 | 文件 | 大小 | 说明 |
 | --- | --- | --- |
