@@ -1,0 +1,23 @@
+# 依赖与打包产物（安装包/便携版保留在本地 dist/，不提交仓库）
+node_modules/
+build/
+dist/
+
+# 运行时下载的 KataGo 二进制与模型（可通过 npm run setup:katago 重新获取）
+tools/.cache/
+tools/katago/bin/
+tools/katago/models/
+tools/katago/logs/
+tools/katago/analysis.cfg
+
+# 测试与临时文件
+tests/e2e/out/
+shots/
+__pycache__/
+*.pyc
+*.log
+.env
+
+# 系统与编辑器
+.DS_Store
+Thumbs.db

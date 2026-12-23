@@ -1,0 +1,42 @@
+{
+  "name": "jingyi-go",
+  "version": "1.2.0",
+  "private": true,
+  "description": "鲸弈 JINGYI · 围棋局势分析桌面软件：独立窗口、本地轻量引擎 + 101 布局研究开局库 + 可选 KataGo 官方引擎、SGF 棋谱、胜率曲线、形势图、鲸鱼娘教练与 DeepSeek AI 复盘",
+  "main": "electron-main.js",
+  "scripts": {
+    "start": "node server.js",
+    "desktop": "electron .",
+    "test": "node --test tests/go.test.js",
+    "setup:katago": "node tools/setup-katago.js",
+    "scrape:101": "node tools/scrape-101weiqi.js --max-plies=10 --games=4"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "keywords": [
+    "go",
+    "weiqi",
+    "baduk",
+    "sgf",
+    "katago",
+    "opening-book",
+    "ai-coach",
+    "deepseek"
+  ],
+  "license": "MIT",
+  "author": "AstreSolitaire",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/AstreSolitaire/jingyi-go.git"
+  },
+  "homepage": "https://github.com/AstreSolitaire/jingyi-go#readme",
+  "bugs": {
+    "url": "https://github.com/AstreSolitaire/jingyi-go/issues"
+  },
+  "productName": "鲸弈 JINGYI",
+  "devDependencies": {
+    "@electron/packager": "^20.3.1",
+    "electron": "^45.8.1"
+  }
+}

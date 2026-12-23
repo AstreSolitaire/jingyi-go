@@ -1,0 +1,550 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#f2ecdf">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self' http: https:; worker-src 'self' blob:; media-src 'self' blob:; object-src 'none'; base-uri 'self'">
+  <meta name="description" content="鲸弈 · 带鲸鱼娘教练的围棋局势分析软件：本地轻量引擎推荐黑白双方候选着法、SGF 棋谱保存导入、胜率曲线、形势图与 AI 复盘建议。">
+  <title>鲸弈 · 围棋局势分析</title>
+  <link rel="icon" type="image/webp" href="assets/whale-maid/avatar.webp">
+  <link rel="stylesheet" href="css/styles.css">
+  <link rel="stylesheet" href="css/mascot.css">
+</head>
+<body>
+  <div class="bg-decor" aria-hidden="true">
+    <span class="bg-orb orb-a"></span>
+    <span class="bg-orb orb-b"></span>
+    <span class="bg-grid"></span>
+  </div>
+
+  <div class="app">
+    <header class="topbar">
+      <div class="brand" aria-label="鲸弈 JingYi">
+        <div class="brand-mark">
+          <img src="assets/whale-maid/avatar.webp" width="240" height="240" alt="鲸鱼娘小鲸头像" draggable="false">
+        </div>
+        <div class="brand-text">
+          <span class="brand-name">鲸弈</span>
+          <span class="brand-sub">JINGYI · 围棋局势实验室</span>
+        </div>
+      </div>
+
+      <div class="topbar-mid">
+        <div class="engine-pill" id="enginePill" title="规则与轻量引擎全部在本机浏览器中运行">
+          <span class="pulse-dot"></span>
+          <span id="enginePillText">本地引擎就绪</span>
+        </div>
+      </div>
+
+      <nav class="top-actions" aria-label="棋谱与设置">
+        <button class="btn btn-soft" id="btnLibrary" type="button" title="棋谱库">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H19v16H6.5A2.5 2.5 0 0 0 4 21.5v-16Z"/><path d="M4 19a2 2 0 0 1 2-2h13"/><path d="M8 7h7M8 10.5h5"/></svg>
+          棋谱库<span class="count-badge" id="libraryCount">0</span>
+        </button>
+        <button class="btn btn-soft" id="btnImport" type="button" title="导入 SGF / JSON 棋谱">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M4 19h16"/></svg>
+          导入
+        </button>
+        <button class="btn btn-soft" id="btnSave" type="button" title="保存棋谱">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h11l3 3v13H5z"/><path d="M8 4v5h7V4"/><path d="M8 20v-6h8v6"/></svg>
+          保存
+        </button>
+        <button class="icon-btn" id="btnSettings" type="button" aria-label="API 与设置" title="API 与设置">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3.2"/><path d="M19.4 15a1.7 1.7 0 0 0 .34 1.87l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.7 1.7 0 0 0-1.87-.34 1.7 1.7 0 0 0-1.03 1.56V21a2 2 0 1 1-4 0v-.09A1.7 1.7 0 0 0 8.95 19.4a1.7 1.7 0 0 0-1.87.34l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.7 1.7 0 0 0 4.6 15a1.7 1.7 0 0 0-1.56-1.03H3a2 2 0 1 1 0-4h.09A1.7 1.7 0 0 0 4.6 8.95a1.7 1.7 0 0 0-.34-1.87l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.7 1.7 0 0 0 1.87.34h.08A1.7 1.7 0 0 0 10.07 3.6V3a2 2 0 1 1 4 0v.09c0 .68.4 1.29 1.02 1.55.6.25 1.32.12 1.8-.26l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.7 1.7 0 0 0-.34 1.87v.08c.26.61.87 1.01 1.53 1.01H21a2 2 0 1 1 0 4h-.09a1.7 1.7 0 0 0-1.51 1.03Z"/></svg>
+        </button>
+      </nav>
+    </header>
+
+    <main class="layout">
+      <!-- 棋盘与对弈区 -->
+      <section class="left-col" aria-label="棋盘">
+        <div class="card board-card">
+          <div class="player-bar" id="playerTop">
+            <div class="player-id">
+              <span class="side-chip white" id="topChip">白</span>
+              <div>
+                <div class="player-name" id="topName">白方</div>
+                <div class="player-role" id="topRole">棋手</div>
+              </div>
+            </div>
+            <div class="captured" id="topCaptured"><span class="cap-empty">提子 0</span></div>
+            <div class="turn-pill" id="topTurn">等待</div>
+          </div>
+
+          <div class="board-stage">
+            <div class="gauge-col" title="黑方胜率估算（顶部为白方占优，底部为黑方占优）">
+              <div class="gauge-value" id="evalBadge">黑 50%</div>
+              <div class="eval-gauge" id="evalGauge">
+                <div class="gauge-fill" id="evalGaugeFill"></div>
+                <div class="gauge-mid"></div>
+                <span class="gauge-tag top">白</span>
+                <span class="gauge-tag bottom">黑</span>
+              </div>
+            </div>
+
+            <div class="board-frame">
+              <div class="board" id="board" aria-label="围棋棋盘">
+                <div class="board-bg" id="boardBg"></div>
+                <div class="territory-layer" id="territoryLayer"></div>
+                <div class="marks-layer" id="marksLayer"></div>
+                <div class="pieces-layer" id="piecesLayer"></div>
+                <svg class="board-arrows" id="arrows" viewBox="0 0 900 900" preserveAspectRatio="none" aria-hidden="true"></svg>
+                <div class="territory-chip" id="territoryChip" hidden></div>
+                <div class="review-chip" id="reviewChip" hidden>
+                  <span>复盘中 · 第 <b id="reviewPly">0</b> 手</span>
+                  <button class="chip-btn" id="btnBackLatest" type="button">回到最新</button>
+                </div>
+                <div class="board-overlay" id="boardOverlay" hidden>
+                  <div class="result-banner">
+                    <span class="res-kicker" id="resKicker">终局</span>
+                    <h3 id="resTitle">黑方胜</h3>
+                    <p id="resText">这一局结束啦。</p>
+                    <div class="res-actions">
+                      <button class="btn btn-primary" id="btnResNew" type="button">再来一局</button>
+                      <button class="btn btn-soft" id="btnResReview" type="button">查看复盘</button>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="player-bar" id="playerBottom">
+            <div class="player-id">
+              <span class="side-chip black" id="bottomChip">黑</span>
+              <div>
+                <div class="player-name" id="bottomName">黑方</div>
+                <div class="player-role" id="bottomRole">棋手</div>
+              </div>
+            </div>
+            <div class="captured" id="bottomCaptured"><span class="cap-empty">提子 0</span></div>
+            <div class="turn-pill" id="bottomTurn">行棋中</div>
+          </div>
+
+          <div class="controls">
+            <div class="controls-group">
+              <button class="btn btn-primary" id="btnNew" type="button">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+                新对局
+              </button>
+              <button class="btn btn-soft" id="btnUndo" type="button" title="悔棋">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 14 4 9l5-5"/><path d="M4 9h9a7 7 0 0 1 0 14h-2"/></svg>
+                悔棋
+              </button>
+              <button class="btn btn-soft" id="btnPass" type="button" title="停一手（双方连续停一手即终局）">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14M16 5v14"/></svg>
+                停一手
+              </button>
+              <button class="btn btn-soft" id="btnResign" type="button" title="认输">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 21V4M5 5h11l-2 4 2 4H5"/></svg>
+                认输
+              </button>
+            </div>
+            <div class="controls-group">
+              <button class="btn btn-toggle" id="btnTerritory" type="button" aria-pressed="false" title="显示/隐藏 AI 形势估算图">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="8" cy="8" r="3"/><circle cx="16" cy="16" r="3"/><path d="M4 20h16M4 4h16"/></svg>
+                形势图
+              </button>
+              <button class="btn btn-toggle" id="btnNumbers" type="button" aria-pressed="false" title="在棋子上显示手数">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 9h4M7 9v6M14 9h4M16 9v6M5 18h14"/></svg>
+                手数
+              </button>
+            </div>
+            <div class="controls-group selects">
+              <label class="select-wrap"><span>模式</span>
+                <select id="modeSelect" aria-label="对弈模式">
+                  <option value="pvp" selected>双人研究</option>
+                  <option value="ai-black">人机 · 我执黑</option>
+                  <option value="ai-white">人机 · 我执白</option>
+                </select>
+              </label>
+              <label class="select-wrap"><span>棋力</span>
+                <select id="levelSelect" aria-label="电脑棋力">
+                  <option value="fast">快速</option>
+                  <option value="standard" selected>标准</option>
+                  <option value="deep">深度</option>
+                </select>
+              </label>
+            </div>
+          </div>
+
+          <div class="move-ribbon">
+            <span class="ribbon-label">棋谱</span>
+            <div class="ribbon-scroll" id="moveRibbon" role="list" aria-label="着法列表"></div>
+            <span class="ribbon-info" id="ribbonInfo">19 路 · 贴 7.5 目</span>
+            <button class="ribbon-latest" id="btnRibbonLatest" type="button" hidden>最新</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- 分析侧栏 -->
+      <aside class="side-col" aria-label="局势分析">
+        <!-- 鲸鱼娘教练 -->
+        <section class="coach-card" id="coachCard" data-mood="normal">
+          <div class="coach-art" id="coachArt">
+            <button class="mascot-stage" id="coachStage" type="button" aria-label="鲸鱼娘小鲸，点击互动" title="点一下小鲸，她会为你加油♪">
+              <span class="ms-halo" aria-hidden="true"></span>
+              <span class="ms-rays" aria-hidden="true"></span>
+              <span class="ms-bubbles" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>
+              <span class="ms-star s1" aria-hidden="true"></span><span class="ms-star s2" aria-hidden="true"></span><span class="ms-star s3" aria-hidden="true"></span>
+              <svg class="ms-wave w-back" viewBox="0 0 400 90" preserveAspectRatio="none" aria-hidden="true">
+                <path d="M0 48 C58 22 96 64 160 46 C224 28 258 62 318 44 C350 34 378 42 400 48 L400 90 L0 90 Z" fill="rgba(104,201,233,.22)"/>
+                <path d="M0 62 C68 40 112 74 182 58 C250 42 304 70 400 56 L400 90 L0 90 Z" fill="rgba(174,236,252,.24)"/>
+              </svg>
+              <span class="whale-maid-wrap">
+                <img class="whale-maid" src="assets/whale-maid/whale-maid.webp" width="720" height="1095" alt="鲸鱼娘小鲸：蓝色长发、鲸鳍耳、深蓝女仆裙与白色围裙，身后有鲸鱼尾巴" draggable="false">
+              </span>
+              <svg class="ms-wave w-front" viewBox="0 0 400 50" preserveAspectRatio="none" aria-hidden="true">
+                <path d="M0 22 C54 8 92 34 152 22 C214 10 258 34 322 20 C356 13 382 18 400 24 L400 50 L0 50 Z" fill="rgba(190,243,255,.34)"/>
+              </svg>
+              <span class="ms-notes" aria-hidden="true"><i>♪</i><i>♡</i><i>✦</i></span>
+              <span class="ms-dots" aria-hidden="true"><i></i><i></i><i></i></span>
+              <span class="ms-sweat2" aria-hidden="true"></span>
+            </button>
+            <button class="coach-zoom" id="btnMascotZoom" type="button" title="放大看小鲸" aria-label="放大看小鲸">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4H4v5M15 4h5v5M9 20H4v-5M15 20h5v-5"/></svg>
+            </button>
+          </div>
+          <div class="coach-body">
+            <div class="coach-head">
+              <div class="coach-title">
+                <span class="coach-name">小鲸</span>
+                <span class="coach-role">鲸鱼娘 · 围棋教练</span>
+              </div>
+              <div class="coach-head-right">
+                <span class="coach-badge" id="coachBadge"><i></i>本地提示</span>
+                <button class="coach-log-btn" id="btnChatLog" type="button" title="查看对话记录" aria-label="查看对话记录">
+                  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12Z"/><path d="M8.5 11h7M8.5 14.5h4.5"/></svg>
+                </button>
+              </div>
+            </div>
+            <div class="coach-bubble" id="coachText" aria-live="polite"></div>
+            <div class="coach-actions">
+              <button class="coach-btn primary" id="btnAiReview" type="button">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8Z"/><path d="M18.5 15.5l.8 2.2 2.2.8-2.2.8-.8 2.2-.8-2.2-2.2-.8 2.2-.8Z"/></svg>
+                AI 复盘建议
+              </button>
+              <form class="coach-ask" id="coachForm">
+                <input id="coachInput" type="text" maxlength="240" placeholder="问小鲸：这步棋问题在哪？" autocomplete="off" aria-label="向小鲸提问">
+                <button type="submit" aria-label="发送提问" title="发送">
+                  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h15M13 6l6 6-6 6"/></svg>
+                </button>
+              </form>
+            </div>
+          </div>
+        </section>
+
+        <!-- 最佳走法 -->
+        <section class="card best-card">
+          <div class="card-head">
+            <div class="card-title">
+              <span class="kicker">CANDIDATES</span>
+              <h2>最佳走法</h2>
+            </div>
+            <div class="best-controls">
+              <div class="seg" id="sideTabs" role="tablist" aria-label="选择分析方">
+                <button type="button" data-side="1" role="tab" class="active">黑方 <i class="current-dot" title="当前行棋方"></i></button>
+                <button type="button" data-side="2" role="tab">白方 <i class="current-dot" title="当前行棋方"></i></button>
+              </div>
+              <div class="seg seg-mini" id="backendTabs" role="group" aria-label="引擎后端">
+                <button type="button" data-backend="local" class="active" title="浏览器内本地轻量引擎">轻量</button>
+                <button type="button" data-backend="katago" disabled title="KataGo 官方开源引擎（需本机安装）">KataGo</button>
+              </div>
+            </div>
+          </div>
+          <div class="best-meta">
+            <span id="bestMetaText">正在计算候选着法…</span>
+            <span class="best-hint" id="bestHintText"></span>
+          </div>
+          <div class="best-list" id="bestList"></div>
+          <div class="best-foot">
+            <span class="legend-inline"><i class="lg-dot teal"></i>A / B / C 对应棋盘标记</span>
+            <span class="legend-inline"><i class="lg-dot gold"></i>悬停预览 · 点击 ▶ 落子</span>
+            <span class="best-side-note" id="bestSideNote"></span>
+          </div>
+        </section>
+
+        <!-- 局势曲线 -->
+        <section class="card chart-card">
+          <div class="card-head">
+            <div class="card-title">
+              <span class="kicker">WINRATE GRAPH</span>
+              <h2>局势曲线</h2>
+            </div>
+            <div class="chart-legend">
+              <span><i class="lg-dot ink"></i>黑方胜率</span>
+              <span><i class="lg-dot gold"></i>白方胜率</span>
+            </div>
+          </div>
+          <div class="quality-summary" id="qualitySummary"></div>
+          <div class="chart-wrap" id="chartWrap">
+            <svg id="evalChart" viewBox="0 0 520 184" preserveAspectRatio="none" role="img" aria-label="黑方胜率随着手变化的曲线图"></svg>
+            <div class="chart-tip" id="chartTip" hidden></div>
+          </div>
+          <div class="chart-foot">
+            <span>纵轴为黑方胜率估算（上黑下白） · 点击曲线或棋谱回看</span>
+            <span class="review-status" id="reviewStatus"></span>
+          </div>
+        </section>
+      </aside>
+    </main>
+
+    <footer class="footer">
+      <span>鲸弈 JINGYI · 规则 / 本地轻量引擎 / SGF / 局势曲线完全在浏览器中运行</span>
+      <span class="footer-sep">·</span>
+      <span>AI 教练需配置 DeepSeek API（可选）</span>
+      <span class="footer-sep">·</span>
+      <span>小鲸为原创二次元助手形象</span>
+    </footer>
+  </div>
+
+  <div class="toasts" id="toasts" aria-live="polite"></div>
+
+  <!-- 导入棋谱 -->
+  <div class="modal-backdrop" id="modalImport" hidden>
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="importTitle">
+      <div class="modal-head">
+        <div><span class="kicker">IMPORT SGF</span><h3 id="importTitle">导入棋谱</h3></div>
+        <button class="modal-close" type="button" data-close aria-label="关闭">×</button>
+      </div>
+      <p class="modal-lead">支持标准围棋 SGF 棋谱（.sgf，多分支时载入主分支）以及鲸弈导出的分析文件（.jingyi.json，可连同胜率曲线一起恢复）。</p>
+      <div class="dropzone" id="dropZone" tabindex="0" role="button" aria-label="选择或拖入 SGF 棋谱文件">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 16V4"/><path d="m7 9 5-5 5 5"/><path d="M4 16v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3"/></svg>
+        <div><strong>拖入棋谱文件，或点击选择</strong><small id="dropHint">支持 .sgf / .json，文件内容会填入下方文本框</small></div>
+        <input type="file" id="fileInput" accept=".sgf,.json,.txt,text/plain,application/json" hidden>
+      </div>
+      <label class="field">
+        <span>或粘贴 SGF / JSON 内容</span>
+        <textarea id="importText" rows="4" spellcheck="false" placeholder="(;FF[4]GM[1]SZ[19]KM[7.5]PB[黑方]PW[白方];B[pd];W[dp];B[pp];W[dd]…)&#10;也支持 9 路 / 13 路棋盘与让子棋（AB/AW）"></textarea>
+      </label>
+      <div class="import-error" id="importError" hidden></div>
+      <div class="opening-picker">
+        <div class="opening-picker-head">
+          <div><span class="kicker">101WEIQI · 布局研究</span><h4>内置布局研究棋谱</h4></div>
+          <span class="opening-source" id="openingSourceInfo"></span>
+        </div>
+        <div class="opening-cats" id="openingCats" role="tablist" aria-label="布局分类"></div>
+        <div class="opening-games" id="openingGames"></div>
+        <div class="opening-note">收录 101 围棋网棋谱库「布局研究」13 类布局的示例对局（前 30 手）与开局统计，仅供个人学习研究；请支持原网站。</div>
+      </div>
+      <div class="modal-actions split">
+        <button class="btn btn-ghost btn-sm" id="btnSample" type="button">填入示例 SGF</button>
+        <div class="spacer"></div>
+        <button class="btn btn-soft" type="button" data-close>取消</button>
+        <button class="btn btn-primary" id="btnDoImport" type="button">解析并载入</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 保存棋谱 -->
+  <div class="modal-backdrop" id="modalSave" hidden>
+    <div class="modal modal-sm" role="dialog" aria-modal="true" aria-labelledby="saveTitle">
+      <div class="modal-head">
+        <div><span class="kicker">SAVE RECORD</span><h3 id="saveTitle">保存棋谱</h3></div>
+        <button class="modal-close" type="button" data-close aria-label="关闭">×</button>
+      </div>
+      <p class="modal-lead">SGF 可用于其他围棋软件；.jingyi.json 会连同胜率评估与手数质量标记一起保存，导入后立刻重现局势曲线。</p>
+      <div class="field-grid two">
+        <label class="field span-2"><span>对局标题</span><input type="text" id="saveTitleInput" maxlength="70" placeholder="例如：星位布局练习局"></label>
+        <label class="field"><span>黑方</span><input type="text" id="saveBlackName" maxlength="24" placeholder="黑方"></label>
+        <label class="field"><span>白方</span><input type="text" id="saveWhiteName" maxlength="24" placeholder="白方"></label>
+      </div>
+      <div class="save-summary" id="saveSummary"></div>
+      <div class="modal-actions wrap">
+        <button class="btn btn-soft" id="btnLibraryOnly" type="button">仅存入棋谱库</button>
+        <button class="btn btn-soft" id="btnDownloadJson" type="button">下载分析 .json</button>
+        <button class="btn btn-primary" id="btnSaveSgf" type="button">保存并下载 .sgf</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 棋谱库 -->
+  <div class="modal-backdrop" id="modalLibrary" hidden>
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="libraryTitle">
+      <div class="modal-head">
+        <div><span class="kicker">LIBRARY</span><h3 id="libraryTitle">棋谱库</h3></div>
+        <button class="modal-close" type="button" data-close aria-label="关闭">×</button>
+      </div>
+      <div class="library-toolbar">
+        <span id="librarySummary">共 0 局</span>
+        <button class="btn btn-soft btn-sm" id="btnLibImport" type="button">导入新棋谱</button>
+      </div>
+      <div class="library-list" id="libraryList"></div>
+    </div>
+  </div>
+
+  <!-- 新对局设置 -->
+  <div class="modal-backdrop" id="modalNew" hidden>
+    <div class="modal modal-sm" role="dialog" aria-modal="true" aria-labelledby="newTitle">
+      <div class="modal-head">
+        <div><span class="kicker">NEW GAME</span><h3 id="newTitle">开始新对局</h3></div>
+        <button class="modal-close" type="button" data-close aria-label="关闭">×</button>
+      </div>
+      <p class="modal-lead" id="newLead">选择棋盘大小与对弈方式。19 路适合完整对局，9 路节奏更快、引擎判断也更敏锐。</p>
+      <div class="size-grid" role="radiogroup" aria-label="棋盘大小">
+        <label class="size-option"><input type="radio" name="newSize" value="19" checked><span class="size-card"><b>19 路</b><em>标准棋盘</em><small>完整布局与中盘</small></span></label>
+        <label class="size-option"><input type="radio" name="newSize" value="13"><span class="size-card"><b>13 路</b><em>进阶练习</em><small>兼顾全局与战斗</small></span></label>
+        <label class="size-option"><input type="radio" name="newSize" value="9"><span class="size-card"><b>9 路</b><em>快速对局</em><small>适合死活与引擎对弈</small></span></label>
+      </div>
+      <div class="field-grid two">
+        <label class="field"><span>贴目（黑贴白）</span>
+          <select id="newKomi" class="plain-select">
+            <option value="7.5">7.5 目</option>
+            <option value="6.5">6.5 目</option>
+            <option value="5.5">5.5 目</option>
+            <option value="0">不贴目</option>
+          </select>
+        </label>
+        <label class="field"><span>对弈模式</span>
+          <select id="newMode" class="plain-select">
+            <option value="pvp">双人研究</option>
+            <option value="ai-black">人机 · 我执黑</option>
+            <option value="ai-white">人机 · 我执白</option>
+          </select>
+        </label>
+      </div>
+      <label class="field"><span>电脑棋力</span>
+        <select id="newLevel" class="plain-select">
+          <option value="fast">快速（约 0.4 秒）</option>
+          <option value="standard" selected>标准（约 0.9 秒）</option>
+          <option value="deep">深度（约 1.6 秒）</option>
+        </select>
+      </label>
+      <div class="modal-actions">
+        <button class="btn btn-soft" type="button" data-close>取消</button>
+        <button class="btn btn-primary" id="btnStartNew" type="button">开始对局</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 设置 -->
+  <div class="modal-backdrop" id="modalSettings" hidden>
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="settingsTitle">
+      <div class="modal-head">
+        <div><span class="kicker">COACH API</span><h3 id="settingsTitle">AI 教练设置</h3></div>
+        <button class="modal-close" type="button" data-close aria-label="关闭">×</button>
+      </div>
+      <p class="modal-lead">小鲸的「AI 复盘建议」通过 DeepSeek 或任意 OpenAI 兼容接口生成。对弈、规则、候选点、胜率曲线与形势图均在本地运行，不消耗 API 额度。</p>
+      <div class="api-status-box" id="apiStatusBox">
+        <span class="api-dot" id="apiDot"></span>
+        <div><strong id="apiStatusTitle">本地教练模式</strong><span id="apiStatusDetail">尚未配置 API Key</span></div>
+      </div>
+      <div class="field-grid">
+        <label class="field">
+          <span>API Key</span>
+          <input type="password" id="setApiKey" placeholder="sk-…" autocomplete="off" spellcheck="false">
+          <small>仅保存在当前浏览器；公共电脑请勿保存。若通过 <code>node server.js</code> 启动并已在环境变量配置 Key，可留空。</small>
+        </label>
+        <div class="field-grid two">
+          <label class="field"><span>模型</span><input type="text" id="setModel" placeholder="deepseek-chat" spellcheck="false"></label>
+          <label class="field"><span>接口地址（直连时使用）</span><input type="text" id="setBaseUrl" placeholder="https://api.deepseek.com" spellcheck="false"></label>
+        </div>
+        <label class="check-row">
+          <input type="checkbox" id="setUseProxy" checked>
+          <span><strong>优先通过本地代理调用</strong><small>使用 <code>node server.js</code> 启动时推荐开启：避免浏览器跨域，并让 Key 留在服务端环境变量中。未检测到代理时会自动改为直连。</small></span>
+        </label>
+        <label class="check-row">
+          <input type="checkbox" id="setSound" checked>
+          <span><strong>落子音效</strong><small>用浏览器合成的轻量棋子落盘声，不加载额外音频文件。</small></span>
+        </label>
+      </div>
+      <div class="settings-sep"></div>
+      <div class="api-status-box" id="katagoStatusBox">
+        <span class="api-dot"></span>
+        <div><strong id="katagoStatusTitle">KataGo 引擎状态</strong><span id="katagoStatusDetail">检测中…</span></div>
+      </div>
+      <label class="field">
+        <span>KataGo 每步访问次数（visits）</span>
+        <input type="number" id="setKatagoVisits" min="4" max="500" step="1" value="24" inputmode="numeric">
+        <small>读取次数越多分析越准也越慢。CPU（Eigen）后端每步约 0.15–0.3 秒 × visits；电脑应手时会按棋力调整（快速约一半、深度约两倍）。在「最佳走法」右上角可随时切换 轻量 / KataGo。</small>
+      </label>
+      <div class="test-result" id="testResult" hidden></div>
+      <div class="modal-actions split">
+        <button class="btn btn-soft" id="btnTestApi" type="button">测试连接</button>
+        <div class="spacer"></div>
+        <button class="btn btn-ghost" type="button" data-close>取消</button>
+        <button class="btn btn-primary" id="btnSaveSettings" type="button">保存设置</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 对话记录 -->
+  <div class="modal-backdrop" id="modalChatLog" hidden>
+    <div class="modal modal-sm" role="dialog" aria-modal="true" aria-labelledby="chatLogTitle">
+      <div class="modal-head">
+        <div><span class="kicker">COACH NOTES</span><h3 id="chatLogTitle">和小鲸的对话</h3></div>
+        <button class="modal-close" type="button" data-close aria-label="关闭">×</button>
+      </div>
+      <div class="chatlog-list" id="chatLogList"></div>
+      <div class="modal-actions split">
+        <button class="btn btn-ghost btn-sm" id="btnClearChat" type="button">清空对话</button>
+        <div class="spacer"></div>
+        <button class="btn btn-soft" type="button" data-close>关闭</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 鲸鱼娘小鲸 · 放大互动 -->
+  <div class="modal-backdrop modal-mascot" id="modalMascot" hidden>
+    <div class="modal modal-mascot-card" role="dialog" aria-modal="true" aria-labelledby="mascotTitle">
+      <button class="modal-close" type="button" data-close aria-label="关闭">×</button>
+      <div class="mascot-big-stage">
+        <button class="mascot-stage stage-big" id="mascotBigStage" type="button" aria-label="点击小鲸互动" title="点一下小鲸">
+          <span class="ms-halo" aria-hidden="true"></span>
+          <span class="ms-rays" aria-hidden="true"></span>
+          <span class="ms-bubbles" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i></span>
+          <span class="ms-star s1" aria-hidden="true"></span><span class="ms-star s2" aria-hidden="true"></span><span class="ms-star s3" aria-hidden="true"></span>
+          <svg class="ms-wave w-back" viewBox="0 0 400 90" preserveAspectRatio="none" aria-hidden="true">
+            <path d="M0 48 C58 22 96 64 160 46 C224 28 258 62 318 44 C350 34 378 42 400 48 L400 90 L0 90 Z" fill="rgba(104,201,233,.24)"/>
+            <path d="M0 62 C68 40 112 74 182 58 C250 42 304 70 400 56 L400 90 L0 90 Z" fill="rgba(174,236,252,.26)"/>
+          </svg>
+          <span class="whale-maid-wrap">
+            <img class="whale-maid" src="assets/whale-maid/whale-maid.webp" width="720" height="1095" alt="鲸鱼娘小鲸全身立绘" draggable="false">
+          </span>
+          <svg class="ms-wave w-front" viewBox="0 0 400 50" preserveAspectRatio="none" aria-hidden="true">
+            <path d="M0 22 C54 8 92 34 152 22 C214 10 258 34 322 20 C356 13 382 18 400 24 L400 50 L0 50 Z" fill="rgba(190,243,255,.36)"/>
+          </svg>
+          <span class="ms-notes" aria-hidden="true"><i>♪</i><i>♡</i><i>✦</i></span>
+          <span class="ms-dots" aria-hidden="true"><i></i><i></i><i></i></span>
+          <span class="ms-sweat2" aria-hidden="true"></span>
+        </button>
+      </div>
+      <div class="mascot-modal-info">
+        <span class="kicker">JINGYI COACH</span>
+        <h3 id="mascotTitle">小鲸 · 鲸鱼娘的棋力教练</h3>
+        <p id="mascotLine">点一下小鲸，她会为你加油；有不懂的地方，随时问这位鲸鱼娘教练。</p>
+        <div class="mascot-modal-tags"><span>布局研究</span><span>形势判断</span><span>AI 复盘</span><span>陪你下棋</span></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 通用确认 -->
+  <div class="modal-backdrop" id="modalConfirm" hidden>
+    <div class="modal modal-xs" role="alertdialog" aria-modal="true" aria-labelledby="confirmTitle">
+      <div class="modal-head">
+        <div><span class="kicker">CONFIRM</span><h3 id="confirmTitle">确认操作</h3></div>
+        <button class="modal-close" type="button" data-close aria-label="关闭">×</button>
+      </div>
+      <p class="confirm-text" id="confirmText"></p>
+      <div class="modal-actions">
+        <button class="btn btn-soft" type="button" data-close>取消</button>
+        <button class="btn btn-danger" id="confirmOk" type="button">确定</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="data/opening-book.js"></script>
+  <script src="js/rules.js"></script>
+  <script src="js/engine.js"></script>
+  <script src="data/opening-games.js"></script>
+  <script src="js/core.js"></script>
+  <script src="js/katago-client.js"></script>
+  <script src="js/ui-board.js"></script>
+  <script src="js/ui-panels.js"></script>
+  <script src="js/mascot.js"></script>
+  <script src="js/actions-game.js"></script>
+  <script src="js/actions-io.js"></script>
+  <script src="js/actions-app.js"></script>
+</body>
+</html>
